@@ -42,16 +42,22 @@ public class PairingServiceImpl implements IPairingService {
 	@Override
 	@Transactional
 	public List<MatchDTO> generatePairings(Long eventId, Long roundId) {
-		// 1. Vérifie que le round appartient à l'event et que l'event est bien PLANNED ou RGISTRATION_CLOSED
+		// 1. Vérifie que le round appartient à l'event et que l'event a le bon statut
         Round round = roundRepository.findByIdAndEventId(roundId, eventId)
                 .orElseThrow(() -> new RoundNotFoundException(roundId, eventId));
         
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
-        if (event.getStatus() == EventStatus.IN_PROGRESS
-                || event.getStatus() == EventStatus.FINISHED) {
-            throw new TournamentNotEditableException();
+        switch (round.getPairingType()) {
+        		case RANDOM -> {
+        			if (event.getStatus() == EventStatus.IN_PROGRESS
+                    || event.getStatus() == EventStatus.FINISHED) {
+                        throw new TournamentNotEditableException();
+        			}
+        		}
+               
+        		case SWISS -> {}
         }
 
         // 2. Tous les coaches validés de l'event (substitutes inclus)
