@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,6 +22,7 @@ import com.filsanguinaire.tournament.dal.EventRepository;
 import com.filsanguinaire.tournament.dal.MatchRepository;
 import com.filsanguinaire.tournament.dal.RoundRepository;
 import com.filsanguinaire.tournament.dto.match.MatchDTO;
+import com.filsanguinaire.tournament.dto.ranking.ScoreDTO;
 import com.filsanguinaire.tournament.exceptions.EventNotFoundException;
 import com.filsanguinaire.tournament.exceptions.PairingException;
 import com.filsanguinaire.tournament.exceptions.RoundNotFoundException;
@@ -37,6 +39,7 @@ public class PairingServiceImpl implements IPairingService {
     private final MatchRepository matchRepository;
     private final CoachRepository coachRepository;
     private final EventRepository eventRepository;
+    private final IRankingService rankingService;
     private final CoachMapper coachMapper;
     
 	@Override
@@ -88,8 +91,7 @@ public class PairingServiceImpl implements IPairingService {
         List<Match> newMatches = switch (round.getPairingType()) {
             case RANDOM -> generateRandom(remaining, round);
             // TODO : mettre en place l'appariement suisse (feature 9)
-            case SWISS  -> throw new PairingException(
-                "L'appariement Swiss sera disponible après implémentation du classement général.");
+            case SWISS  -> generateSwiss(remaining, round, eventId);
         };
 
         // 7. Sauvegarde des nouveaux matches
@@ -116,6 +118,30 @@ public class PairingServiceImpl implements IPairingService {
         }
         return matches;
     }
+	
+	private List<Match> generateSwiss(List<Coach> coaches, Round round, Long eventId) {
+		List<ScoreDTO> ranking = rankingService.getRankings(eventId).getGeneralRanking();
+
+		List<Match> matches = new ArrayList<>();
+		
+		Map<Long, Coach> mapCoaches = coaches.stream().collect(Collectors.toMap(c -> c.getId(), c -> c));
+		List<Coach> rankedCoaches = new ArrayList<>();
+		
+		for (ScoreDTO score : ranking) {
+			if (mapCoaches.containsKey(score.getCoachId())) {
+				rankedCoaches.add(mapCoaches.get(score.getCoachId()));
+			}
+		}
+		for (int i = 0; i < rankedCoaches.size(); i += 2) {
+			matches.add(Match.builder()
+							.round(round)
+							.coach1(rankedCoaches.get(i))
+							.coach2(rankedCoaches.get(i+1))
+							.build());
+		}
+		
+		return matches;
+	}
 
     private MatchDTO toDTO(Match match) {
         return MatchDTO.builder()
