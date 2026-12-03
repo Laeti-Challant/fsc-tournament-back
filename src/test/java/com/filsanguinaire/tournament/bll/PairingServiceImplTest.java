@@ -29,6 +29,7 @@ import com.filsanguinaire.tournament.bo.EventStatus;
 import com.filsanguinaire.tournament.bo.Match;
 import com.filsanguinaire.tournament.bo.PairingType;
 import com.filsanguinaire.tournament.bo.Round;
+import com.filsanguinaire.tournament.bo.RoundStatus;
 import com.filsanguinaire.tournament.dal.CoachRepository;
 import com.filsanguinaire.tournament.dal.EventRepository;
 import com.filsanguinaire.tournament.dal.MatchRepository;
@@ -95,9 +96,10 @@ public class PairingServiceImplTest {
 	
 	@ParameterizedTest
 	@EnumSource(value = EventStatus.class, names = {"IN_PROGRESS", "FINISHED"})
+
 	void shouldThrowTournamentNotEditableExceptionWhenEventStatusInProgressOrFinished(EventStatus status) {
 		// Arrange
-		Round round = Round.builder().id(ROUND_ID).build();
+		Round round = Round.builder().id(ROUND_ID).pairingType(PairingType.RANDOM).build();
 		Event event = Event.builder().id(EVENT_ID).status(status).build();
 		when(roundRepository.findByIdAndEventId(ROUND_ID, EVENT_ID)).thenReturn(Optional.of(round));
 		when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
