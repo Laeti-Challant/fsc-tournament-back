@@ -29,7 +29,6 @@ import com.filsanguinaire.tournament.bo.EventStatus;
 import com.filsanguinaire.tournament.bo.Match;
 import com.filsanguinaire.tournament.bo.PairingType;
 import com.filsanguinaire.tournament.bo.Round;
-import com.filsanguinaire.tournament.bo.RoundStatus;
 import com.filsanguinaire.tournament.dal.CoachRepository;
 import com.filsanguinaire.tournament.dal.EventRepository;
 import com.filsanguinaire.tournament.dal.MatchRepository;
@@ -223,4 +222,39 @@ public class PairingServiceImplTest {
 		assertEquals(1, savedMatches.size());
 		assertEquals(List.of(3L, 4L), pairedIds);
 	}
+	
+	@Test
+	void shouldNotPairCoachesWhoHaveAlreadyPlayedInTypeSwiss() {
+		// Arrange
+		Round round = Round.builder().id(ROUND_ID).pairingType(PairingType.SWISS).build();
+		Event event = Event.builder().id(EVENT_ID).status(EventStatus.IN_PROGRESS).build();
+		Coach coach1 = Coach.builder().id(1L).build();
+		Coach coach2 = Coach.builder().id(2L).build();
+		Coach coach3 = Coach.builder().id(3L).build();
+		Coach coach4 = Coach.builder().id(4L).build();
+		ScoreDTO scoreCoach1 = ScoreDTO.builder().coachId(coach1.getId()).build();
+		ScoreDTO scoreCoach2 = ScoreDTO.builder().coachId(coach2.getId()).build();
+		ScoreDTO scoreCoach3 = ScoreDTO.builder().coachId(coach3.getId()).build();
+		ScoreDTO scoreCoach4 = ScoreDTO.builder().coachId(coach4.getId()).build();
+		RankingsDTO ranking = RankingsDTO.builder().generalRanking(List.of(scoreCoach1, scoreCoach2, scoreCoach3, scoreCoach4)).build();
+		
+		when(roundRepository.findByIdAndEventId(ROUND_ID, EVENT_ID)).thenReturn(Optional.of(round));
+		when(eventRepository.findById(EVENT_ID)).thenReturn(Optional.of(event));
+		when(coachRepository.findByEventIdAndStatus(EVENT_ID, CoachStatus.VALIDATED)).thenReturn(List.of(coach1, coach2, coach3, coach4));
+		when(rankingService.getRankings(EVENT_ID)).thenReturn(ranking);
+		when(matchRepository.haveAlreadyPlayed(EVENT_ID, coach1.getId(), coach2.getId())).thenReturn(true);
+		
+		// Act
+		pairingService.generatePairings(EVENT_ID, ROUND_ID);
+		
+		// Assert
+		verify(matchRepository).saveAll(matchesCaptor.capture());
+		List<Match> savedMatches = matchesCaptor.getValue();
+		assertEquals(2, savedMatches.size());
+		assertEquals(1L, savedMatches.get(0).getCoach1().getId());
+		assertEquals(3L, savedMatches.get(0).getCoach2().getId());
+		assertEquals(2L, savedMatches.get(1).getCoach1().getId());
+		assertEquals(4L, savedMatches.get(1).getCoach2().getId());
+	}
+	
 }
