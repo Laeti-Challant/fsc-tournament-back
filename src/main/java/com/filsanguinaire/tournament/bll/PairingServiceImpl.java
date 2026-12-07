@@ -132,14 +132,21 @@ public class PairingServiceImpl implements IPairingService {
 				rankedCoaches.add(mapCoaches.get(score.getCoachId()));
 			}
 		}
-		for (int i = 0; i < rankedCoaches.size(); i += 2) {
+		while (!rankedCoaches.isEmpty()) {
+			Coach coach1 = rankedCoaches.getFirst();
+			rankedCoaches.removeFirst();
+			Coach coach2 = rankedCoaches.stream()
+										.filter(c -> !matchRepository.haveAlreadyPlayed(eventId, coach1.getId(), c.getId()))
+										.findFirst()
+										.orElseThrow();
+			rankedCoaches.remove(rankedCoaches.indexOf(coach2));
+			
 			matches.add(Match.builder()
-							.round(round)
-							.coach1(rankedCoaches.get(i))
-							.coach2(rankedCoaches.get(i+1))
-							.build());
+					.round(round)
+					.coach1(coach1)
+					.coach2(coach2)
+					.build());
 		}
-		
 		return matches;
 	}
 
