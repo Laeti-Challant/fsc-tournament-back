@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -224,7 +225,7 @@ public class PairingServiceImplTest {
 	}
 	
 	@Test
-	void shouldNotPairCoachesWhoHaveAlreadyPlayedInTypeSwiss() {
+	void shouldAvoidRematchInSwissRound() {
 		// Arrange
 		Round round = Round.builder().id(ROUND_ID).pairingType(PairingType.SWISS).build();
 		Event event = Event.builder().id(EVENT_ID).status(EventStatus.IN_PROGRESS).build();
@@ -243,6 +244,7 @@ public class PairingServiceImplTest {
 		when(coachRepository.findByEventIdAndStatus(EVENT_ID, CoachStatus.VALIDATED)).thenReturn(List.of(coach1, coach2, coach3, coach4));
 		when(rankingService.getRankings(EVENT_ID)).thenReturn(ranking);
 		when(matchRepository.haveAlreadyPlayed(EVENT_ID, coach1.getId(), coach2.getId())).thenReturn(true);
+		lenient().when(matchRepository.haveAlreadyPlayed(EVENT_ID, coach2.getId(), coach1.getId())).thenReturn(true);
 		
 		// Act
 		pairingService.generatePairings(EVENT_ID, ROUND_ID);
